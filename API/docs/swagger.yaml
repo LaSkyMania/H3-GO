@@ -1,0 +1,347 @@
+basePath: /api
+definitions:
+  controllers.loginReq:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  controllers.orderReq:
+    properties:
+      card_number:
+        type: string
+      quantity:
+        minimum: 1
+        type: integer
+      trip_id:
+        type: integer
+    required:
+    - card_number
+    - quantity
+    - trip_id
+    type: object
+  controllers.signupReq:
+    properties:
+      email:
+        type: string
+      password:
+        minLength: 8
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  models.Order:
+    properties:
+      amount:
+        type: number
+      cardMask:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: integer
+      quantity:
+        type: integer
+      status:
+        description: paid, cancelled
+        type: string
+      trip:
+        $ref: '#/definitions/models.Trip'
+      tripID:
+        type: integer
+      user:
+        $ref: '#/definitions/models.User'
+      userID:
+        type: integer
+    type: object
+  models.Trip:
+    properties:
+      active:
+        type: boolean
+      createdAt:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      price:
+        type: number
+      stock:
+        type: integer
+      title:
+        type: string
+    type: object
+  models.User:
+    properties:
+      createdAt:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+      passwordHash:
+        type: string
+      role:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: API pour gérer des voyages et commandes
+  title: H3-Travel API
+  version: "1.0"
+paths:
+  /admin/trips:
+    post:
+      consumes:
+      - application/json
+      description: Crée un nouveau voyage (admin)
+      parameters:
+      - description: Trip details
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/models.Trip'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.Trip'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - Bearer: []
+      summary: Crée un voyage
+      tags:
+      - Admin
+  /admin/trips/{id}:
+    delete:
+      description: Supprime un voyage par son ID (admin)
+      parameters:
+      - description: Trip ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+          schema:
+            type: string
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - Bearer: []
+      summary: Supprime un voyage
+      tags:
+      - Admin
+    put:
+      consumes:
+      - application/json
+      description: Met à jour les informations d'un voyage (admin)
+      parameters:
+      - description: Trip ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Trip details
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/models.Trip'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Trip'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - Bearer: []
+      summary: Met à jour un voyage
+      tags:
+      - Admin
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Authentifie un utilisateur et retourne un JWT
+      parameters:
+      - description: Login credentials
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.loginReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Connexion utilisateur
+      tags:
+      - Auth
+  /auth/signup:
+    post:
+      consumes:
+      - application/json
+      description: Permet à un utilisateur de s'inscrire
+      parameters:
+      - description: User credentials
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.signupReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Crée un utilisateur
+      tags:
+      - Auth
+  /orders:
+    get:
+      description: Retourne la liste des commandes passées par l'utilisateur connecté
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.Order'
+            type: array
+      security:
+      - Bearer: []
+      summary: Liste des commandes utilisateur
+      tags:
+      - Orders
+    post:
+      consumes:
+      - application/json
+      description: Passe une commande pour un voyage
+      parameters:
+      - description: Order details
+        in: body
+        name: input
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.orderReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - Bearer: []
+      summary: Crée une commande
+      tags:
+      - Orders
+  /trips:
+    get:
+      parameters:
+      - default: 1
+        description: Numéro de page
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Taille de page
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.Trip'
+            type: array
+      summary: Liste des voyages actifs
+      tags:
+      - Trips
+  /trips/{id}:
+    get:
+      description: Retourne les infos d'un voyage par son ID
+      parameters:
+      - description: Trip ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Trip'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Détail d'un voyage
+      tags:
+      - Trips
+swagger: "2.0"
